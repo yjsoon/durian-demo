@@ -124,7 +124,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1.5rem;
-        align-items: start;
+        align-items: stretch;
       }
 
       .today-card {
@@ -132,10 +132,11 @@
       }
 
       .stats-row {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
         gap: 0.75rem;
         margin-bottom: 0;
+        height: 100%;
       }
 
       .bottom-row {
@@ -329,6 +330,9 @@
       border-radius: 12px;
       padding: 1rem;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
     .stat-card .stat-value {
