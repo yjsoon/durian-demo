@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Durian Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #fdf6e3;
+      --text: #3d3229;
+      --card-bg: white;
+      --card-shadow: rgba(0,0,0,0.07);
+      --header-from: #5a7a2e;
+      --header-to: #8cb042;
+      --accent: #5a7a2e;
+      --accent-hover: #4d6a26;
+      --accent-light: #f0f5e6;
+      --text-label: #999;
+      --text-secondary: #777;
+      --text-heading: #555;
+      --text-date: #666;
+      --text-chart-label: #aaa;
+      --text-placeholder: #bbb;
+      --minus-bg: #f0e6d6;
+      --minus-color: #8b7355;
+      --minus-hover: #e8dbc7;
+      --border: #f0ebe3;
+      --chart-from: #8cb042;
+      --chart-to: #a8c96a;
+      --pill-border: #ddd;
+      --pill-bg: white;
+      --pill-text: #777;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1a1a2e;
+      --text: #e0dcd4;
+      --card-bg: #242440;
+      --card-shadow: rgba(0,0,0,0.25);
+      --header-from: #2d4a1a;
+      --header-to: #4a7a28;
+      --accent: #8cb042;
+      --accent-hover: #a0c450;
+      --accent-light: #2a3520;
+      --text-label: #888;
+      --text-secondary: #aaa;
+      --text-heading: #ccc;
+      --text-date: #bbb;
+      --text-chart-label: #777;
+      --text-placeholder: #666;
+      --minus-bg: #3a3350;
+      --minus-color: #bba888;
+      --minus-hover: #4a4360;
+      --border: #333355;
+      --chart-from: #5a8a28;
+      --chart-to: #7ab038;
+      --pill-border: #444;
+      --pill-bg: #2a2a44;
+      --pill-text: #aaa;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--header-from), var(--header-to));
+      color: white;
+      padding: 2rem;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+      position: relative;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: white;
+      transition: background 0.15s;
+    }
+
+    .theme-toggle:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      opacity: 0.85;
+      margin-top: 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    @media (min-width: 900px) {
+      .container {
+        max-width: 1100px;
+      }
+
+      .top-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      .today-card {
+        margin-bottom: 0;
+      }
+
+      .stats-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 0;
+      }
+
+      .bottom-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+      }
+
+      .chart-section,
+      .history-section {
+        margin-bottom: 0;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 16px var(--card-shadow);
+    }
+
+    /* Today's card */
+    .today-card {
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .today-card .date-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-label);
+      margin-bottom: 0.5rem;
+    }
+
+    .today-card .count-display {
+      font-size: 4rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      margin: 0.5rem 0;
+    }
+
+    .today-card .count-label {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+    }
+
+    .counter-controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .counter-controls button {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      font-size: 1.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .counter-controls button:active {
+      transform: scale(0.93);
+    }
+
+    .btn-minus {
+      background: var(--minus-bg);
+      color: var(--minus-color);
+    }
+
+    .btn-minus:hover {
+      background: var(--minus-hover);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-plus {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-plus:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 4px 12px rgba(90,122,46,0.35);
+    }
+
+    /* Chart section */
+    .chart-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .section-heading {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-heading);
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .chart-controls button {
+      padding: 0.4rem 0.9rem;
+      border: 1.5px solid var(--pill-border);
+      border-radius: 20px;
+      background: var(--pill-bg);
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--pill-text);
+      transition: all 0.15s;
+    }
+
+    .chart-controls button.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 200px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding-bottom: 24px;
+    }
+
+    .chart-bar-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .chart-bar {
+      width: 100%;
+      max-width: 36px;
+      background: linear-gradient(to top, var(--chart-from), var(--chart-to));
+      border-radius: 6px 6px 0 0;
+      min-height: 0;
+      transition: height 0.3s ease;
+      position: relative;
+    }
+
+    .chart-bar:hover {
+      opacity: 0.85;
+    }
+
+    .chart-bar-value {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .chart-bar-label {
+      font-size: 0.65rem;
+      color: var(--text-chart-label);
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+
+    .chart-empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-placeholder);
+      font-size: 0.95rem;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-label);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0.2rem;
+    }
+
+    /* History */
+
+    .history-list {
+      list-style: none;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item .history-date {
+      font-size: 0.9rem;
+      color: var(--text-date);
+    }
+
+    .history-item .history-count {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 0.2rem 0.75rem;
+      border-radius: 20px;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-placeholder);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Durian Tracker</h1>
+    <p>Keep track of your daily durian intake</p>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode" id="themeBtn"></button>
+  </header>
+
+  <div class="container">
+    <div class="top-row">
+      <!-- Today's counter -->
+      <div class="card today-card">
+        <div class="date-label" id="todayLabel"></div>
+        <div class="count-display" id="todayCount">0</div>
+        <div class="count-label">durians today</div>
+        <div class="counter-controls">
+          <button class="btn-minus" onclick="adjustCount(-1)" aria-label="Remove one">-</button>
+          <button class="btn-plus" onclick="adjustCount(1)" aria-label="Add one">+</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="card stat-card">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">All time</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-value" id="statAvg">0</div>
+          <div class="stat-label">Daily avg</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-label">Day streak</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <!-- Chart -->
+      <div class="card chart-section">
+        <h2 class="section-heading">History</h2>
+        <div class="chart-controls">
+          <button class="active" onclick="setRange(7, this)">7 days</button>
+          <button onclick="setRange(14, this)">14 days</button>
+          <button onclick="setRange(30, this)">30 days</button>
+        </div>
+        <div class="chart-container" id="chart"></div>
+      </div>
+
+      <!-- Log -->
+      <div class="card history-section">
+        <h2 class="section-heading">Daily Log</h2>
+        <ul class="history-list" id="historyList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Theme
+    function getPreferredTheme() {
+      const stored = localStorage.getItem('durian-theme');
+      if (stored) return stored;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : '');
+      document.getElementById('themeBtn').textContent = theme === 'dark' ? '\u2600\uFE0F' : '\uD83C\uDF19';
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('durian-theme', next);
+      applyTheme(next);
+    }
+
+    applyTheme(getPreferredTheme());
+
+    const STORAGE_KEY = 'durian-tracker';
+
+    function getData() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function todayKey() {
+      return getDateStr(0);
+    }
+
+    function formatDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatShortDate(dateStr) {
+      const [, m, d] = dateStr.split('-').map(Number);
+      return `${d}/${m}`;
+    }
+
+    function adjustCount(delta) {
+      const data = getData();
+      const key = todayKey();
+      const current = data[key] || 0;
+      const next = Math.max(0, current + delta);
+      if (next === 0) {
+        delete data[key];
+      } else {
+        data[key] = next;
+      }
+      saveData(data);
+      render();
+    }
+
+    function getDateStr(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    let currentRange = 7;
+
+    function setRange(days, btn) {
+      currentRange = days;
+      document.querySelectorAll('.chart-controls button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function renderChart(data) {
+      const container = document.getElementById('chart');
+      const dates = [];
+      for (let i = currentRange - 1; i >= 0; i--) {
+        dates.push(getDateStr(i));
+      }
+
+      const values = dates.map(d => data[d] || 0);
+      const max = Math.max(...values, 1);
+
+      if (values.every(v => v === 0)) {
+        container.innerHTML = '<div class="chart-empty">No data yet. Start logging!</div>';
+        return;
+      }
+
+      container.innerHTML = dates.map((date, i) => {
+        const val = values[i];
+        const heightPct = (val / max) * 100;
+        return `
+          <div class="chart-bar-wrapper">
+            <div class="chart-bar-value">${val > 0 ? val : ''}</div>
+            <div class="chart-bar" style="height: ${val > 0 ? Math.max(heightPct, 4) : 0}%" title="${formatDate(date)}: ${val}"></div>
+            <div class="chart-bar-label">${formatShortDate(date)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function computeStats(data) {
+      const entries = Object.entries(data).sort((a, b) => b[0].localeCompare(a[0]));
+      const total = entries.reduce((sum, [, v]) => sum + v, 0);
+      const avg = entries.length > 0 ? (total / entries.length).toFixed(1) : '0';
+
+      let streak = 0;
+      const start = data[todayKey()] ? 0 : 1;
+      for (let i = start; i < 365; i++) {
+        if (data[getDateStr(i)] > 0) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+
+      return { total, avg, streak };
+    }
+
+    function render() {
+      const data = getData();
+      const key = todayKey();
+
+      // Today label
+      document.getElementById('todayLabel').textContent = formatDate(key);
+
+      // Today count
+      document.getElementById('todayCount').textContent = data[key] || 0;
+
+      // Stats
+      const stats = computeStats(data);
+      document.getElementById('statTotal').textContent = stats.total;
+      document.getElementById('statAvg').textContent = stats.avg;
+      document.getElementById('statStreak').textContent = stats.streak;
+
+      // Chart
+      renderChart(data);
+
+      // History list
+      const list = document.getElementById('historyList');
+      const entries = Object.entries(data).sort((a, b) => b[0].localeCompare(a[0]));
+
+      if (entries.length === 0) {
+        list.innerHTML = '<li class="history-empty">No entries yet</li>';
+      } else {
+        list.innerHTML = entries.map(([date, count]) => `
+          <li class="history-item">
+            <span class="history-date">${formatDate(date)}</span>
+            <span class="history-count">${count}</span>
+          </li>
+        `).join('');
+      }
+    }
+
+    // Seed sample data for the past 30 days (only if no data exists)
+    (function seedSampleData() {
+      const data = getData();
+      if (Object.keys(data).length > 0) return;
+      for (let i = 0; i < 30; i++) {
+        const key = getDateStr(i);
+        // Skip some days randomly for realism
+        if (Math.random() < 0.15) continue;
+        data[key] = Math.floor(Math.random() * 4) + 1; // 1-4 durians
+      }
+      saveData(data);
+    })();
+
+    render();
+  </script>
+</body>
+</html>
